@@ -56,15 +56,15 @@ class AudioNetworkManager(private val context: Context) {
             .createPeerConnectionFactory()
     }
 
-    fun connect() {
+    fun connect(myPhone: String,targetPhone: String) {
         managerScope.launch {
             try {
                 _connectionState.value = "Connexion au signalement..."
                 client.webSocket(
                     method = HttpMethod.Get,
-                    host = "192.168.81.92",
+                    host = "192.168.80.207",
                     port = 8080,
-                    path = "/ws"
+                    path = "/ws/talkie?sender=$myPhone&receiver=$targetPhone"
                 ) {
                     signalingSession = this
                     _connectionState.value = "Connecté (Prêt à appeler)"

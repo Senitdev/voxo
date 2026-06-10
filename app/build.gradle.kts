@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias (libs.plugins.serialization)
 }
 
 android {
@@ -58,6 +59,11 @@ dependencies {
    implementation("io.github.jaredmdobson:concentus:1.0.2")
     // WebRTC Android SDK moderne (recommandé en 2026)
     implementation("io.getstream:stream-webrtc-android:1.3.10")
+    // Client Ktor et son moteur Android
+    implementation("io.ktor:ktor-client-android:2.3.11")
+    // Pour la gestion automatique du JSON
+    implementation("io.ktor:ktor-client-content-negotiation:2.3.11")
+    implementation("io.ktor:ktor-serialization-kotlinx-json:2.3.11")
     //implementation(libs.androidx.compose.remote.creation.compose)
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)

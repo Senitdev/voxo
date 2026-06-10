@@ -42,15 +42,17 @@ class TalkieService : Service() {
     // --- LE CHANGEMENT MAJEUR EST ICI ---
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
-            "START_SERVICE" -> startForegroundService()
+            "START_SERVICE" -> {
+                val myPhone = intent.getStringExtra("MY_PHONE") ?: ""
+                val targetPhone = intent.getStringExtra("TARGET_PHONE") ?: ""
+                startForegroundService(myPhone, targetPhone)
+            }
             "STOP_SERVICE"  -> shutdownService()
         }
-        // START_NOT_STICKY évite que le service ne revive tout seul comme un zombie
-        // après qu'on lui a explicitement demandé de s'éteindre.
         return START_NOT_STICKY
     }
 
-    private fun startForegroundService() {
+    private fun startForegroundService(myPhone: String, targetPhone: String) {
         // Sécurité : évite de relancer les verrous si le service tourne déjà
         if (wakeLock?.isHeld == true) return
 
@@ -78,7 +80,7 @@ class TalkieService : Service() {
         }
 
         // On lance la connexion réseau au serveur Go
-        audioNetworkManager.connect()
+        audioNetworkManager.connect(myPhone,targetPhone)
     }
 
     // Cette méthode éteint proprement l'application sans laisser de fuites
