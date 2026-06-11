@@ -81,6 +81,7 @@ class TalkieService : Service() {
 
         // On lance la connexion réseau au serveur Go
         audioNetworkManager.connect(myPhone,targetPhone)
+        //audioNetworkManager.connect("772237911","785178303")
     }
 
     // Cette méthode éteint proprement l'application sans laisser de fuites

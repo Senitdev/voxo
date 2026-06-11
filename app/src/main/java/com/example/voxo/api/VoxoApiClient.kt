@@ -24,7 +24,7 @@ data class UserResponse(val id: Long, val phone: String, val name: String)
 
 class VoxoApiClient(private  val userManagement: UserManagement) {
     // Remplace par l'URL de ton serveur (ou ton URL Ngrok/Render en production)
-    private val BASE_URL = "http://192.168.80.207:8080/api" // 10.0.2.2 correspond à localhost pour l'émulateur Android
+    private val BASE_URL = "http://192.168.82.119:8080/api" // 10.0.2.2 correspond à localhost pour l'émulateur Android
 
     private val client = HttpClient(Android) {
         install(ContentNegotiation) {
@@ -73,7 +73,7 @@ class VoxoApiClient(private  val userManagement: UserManagement) {
     suspend fun syncContacts(phoneNumbers: List<String>): List<FriendProfile> {
         return try {
             // Envoi de la liste en POST à votre serveur Gin
-            val response = client.post("/api/contacts/sync") {
+            val response = client.post("$BASE_URL/contacts/sync") {
                 contentType(ContentType.Application.Json)
                 setBody(phoneNumbers) // Ktor sérialise automatiquement le List
             }

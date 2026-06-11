@@ -5,7 +5,9 @@ import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
 import android.os.IBinder
+import android.util.Log
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,12 +15,18 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DatePickerDefaults.colors
+import androidx.compose.material3.Divider
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,7 +46,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.voxo.api.VoxoApiClient
+import com.example.voxo.contact.getLocalPhoneContacts
 import com.example.voxo.network.TalkieService
+import com.example.voxo.response.FriendProfile
 import com.example.voxo.session.UserManagement
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.isGranted
@@ -47,12 +57,15 @@ import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalPermissionsApi::class)
 @Composable
-fun TalkieScreen(modifier: Modifier) {
+fun TalkieScreen(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    //recuperer les infos de l'utilisateur
+
+
+    // Récupérer les infos de l'utilisateur
     val userManager = remember { UserManagement(context) }
     val apiClient = remember { VoxoApiClient(userManager) }
+
     // États de l'utilisateur actuel
     var isRegistered by remember { mutableStateOf(false) }
     var myName by remember { mutableStateOf("") }
@@ -66,12 +79,21 @@ fun TalkieScreen(modifier: Modifier) {
     // Service & WebRTC
     var talkieService by remember { mutableStateOf<TalkieService?>(null) }
     var isServiceBound by remember { mutableStateOf(false) }
-    val connectionState = talkieService?.audioNetworkManager?.connectionState?.collectAsState(initial = "Déconnecté")?.value ?: "Déconnecté"
+    val connectionState =
+        talkieService?.audioNetworkManager?.connectionState?.collectAsState(initial = "Déconnecté")?.value
+            ?: "Déconnecté"
     var isPressed by remember { mutableStateOf(false) }
-    val isReadyToTalk = connectionState == "Connecté (Prêt à appeler)" || connectionState == "EN DIRECT"
+    val isReadyToTalk =
+        connectionState == "Connecté (Prêt à appeler)" || connectionState == "EN DIRECT"
+
+    // Permission & Données Contacts
+    val contactsPermissionState = rememberPermissionState(android.Manifest.permission.READ_CONTACTS)
+    var appContactsList by remember { mutableStateOf<List<FriendProfile>>(emptyList()) }
+    var isSearching by remember { mutableStateOf(false) }
 
     // Permissions (Audio & Notifications)
-    val microphonePermissionState = rememberPermissionState(android.Manifest.permission.RECORD_AUDIO)
+    val microphonePermissionState =
+        rememberPermissionState(android.Manifest.permission.RECORD_AUDIO)
     val notificationPermissionState = rememberPermissionState(
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
             android.Manifest.permission.POST_NOTIFICATIONS
@@ -80,7 +102,6 @@ fun TalkieScreen(modifier: Modifier) {
         }
     )
 
-
     // Connexion Service au démarrage
     val connection = remember {
         object : ServiceConnection {
@@ -88,6 +109,7 @@ fun TalkieScreen(modifier: Modifier) {
                 talkieService = (service as TalkieService.TalkieBinder).getService()
                 isServiceBound = true
             }
+
             override fun onServiceDisconnected(name: ComponentName?) {
                 talkieService = null
                 isServiceBound = false
@@ -107,16 +129,28 @@ fun TalkieScreen(modifier: Modifier) {
     }
 
     Column(
-        modifier = Modifier.fillMaxSize().padding(24.dp),
+        modifier = modifier.fillMaxSize().padding(24.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         // --- ÉCRAN 1 : INSCRIPTION REQUISE ---
-        if (!isRegistered && userManager.getPhone()==null) {
-            Text("Bienvenue sur Voxo :${userManager.getPhone()}", fontSize = 24.sp, color = Color.Black)
+        if (!isRegistered && userManager.getPhone() == null) {
+            Text(
+                "Bienvenue sur Voxo :${userManager.getPhone()}",
+                fontSize = 24.sp,
+                color = Color.Black
+            )
             Spacer(modifier = Modifier.height(16.dp))
-            OutlinedTextField(value = myName, onValueChange = { myName = it }, label = { Text("Votre Nom") })
-            OutlinedTextField(value = myPhone, onValueChange = { myPhone = it }, label = { Text("Votre Numéro") })
+            OutlinedTextField(
+                value = myName,
+                onValueChange = { myName = it },
+                label = { Text("Votre Nom") }
+            )
+            OutlinedTextField(
+                value = myPhone,
+                onValueChange = { myPhone = it },
+                label = { Text("Votre Numéro") }
+            )
             Spacer(modifier = Modifier.height(16.dp))
             Button(onClick = {
                 if (myName.isNotEmpty() && myPhone.isNotEmpty()) {
@@ -136,64 +170,110 @@ fun TalkieScreen(modifier: Modifier) {
             Spacer(modifier = Modifier.height(10.dp))
 
             if (targetPhone == null) {
-                // Barre de recherche d'amis
-                OutlinedTextField(
-                    value = targetPhoneInput,
-                    onValueChange = { targetPhoneInput = it },
-                    label = { Text("Numéro de téléphone de votre ami") }
-                )
+                Text("Rechercher des contacts sur Voxo", fontSize = 18.sp)
                 Spacer(modifier = Modifier.height(8.dp))
-                Button(onClick = {
-                    scope.launch {
-                        val friend = apiClient.searchFriend(targetPhoneInput)
-                        if (friend != null) {
-                            friendName = friend.name
-                            targetPhone = friend.phone
+
+                // BOUTON DE SYNCHRONISATION (CORRIGÉ & FERMÉ)
+                Button(
+                    onClick = {
+                        if (contactsPermissionState.status.isGranted) {
+                            scope.launch {
+                                isSearching = true
+                                val localNumbers = getLocalPhoneContacts(context)
+                                appContactsList = apiClient.syncContacts(localNumbers)
+                                isSearching = false
+                            }
+                        } else {
+                            contactsPermissionState.launchPermissionRequest()
                         }
-                    }
-                }) {
-                    Text("Chercher cet ami")
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF075E54))
+                ) {
+                    Text(if (isSearching) "Synchronisation..." else "Voir mes contacts sur l'application")
                 }
-            } else {
-                // Ami trouvé ! Affichage des boutons de contrôle
-                Text("Discussion privée avec : ${friendName ?: targetPhone}", fontSize = 18.sp)
+
                 Spacer(modifier = Modifier.height(16.dp))
 
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(
-                        onClick = {
-                            if (notificationPermissionState.status.isGranted) {
-                                val intent = Intent(context, TalkieService::class.java).apply {
-                                    action = "START_SERVICE"
-                                    putExtra("MY_PHONE", myPhone)
-                                    putExtra("TARGET_PHONE", targetPhone)
+                // LISTE DÉROULANTE DES CONTACTS TROUVÉS
+                if (appContactsList.isNotEmpty()) {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxWidth().weight(1f)
+                    ) {
+                        items(appContactsList) { friend ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        friendName = friend.name
+                                        targetPhone = friend.phone
+                                    }
+                                    .padding(vertical = 12.dp, horizontal = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                // Avatar circulaire
+                                Box(
+                                    modifier = Modifier
+                                        .size(40.dp)
+                                        .clip(CircleShape)
+                                        .background(Color(0xFF075E54)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        friend.name.take(1).uppercase(),
+                                        color = Color.White,
+                                        fontSize = 18.sp
+                                    )
                                 }
-                                context.startService(intent)
-                            } else {
-                                notificationPermissionState.launchPermissionRequest()
+
+                                Spacer(modifier = Modifier.width(16.dp))
+
+                                Column {
+                                    Text(text = friend.name, fontSize = 16.sp, color = Color.Black)
+                                    Text(text = friend.phone, fontSize = 14.sp, color = Color.Gray)
+                                }
                             }
-                        },
-                        enabled = connectionState == "Déconnecté"
-                    ) {
-                        Text("Appeler")
+                            Divider(color = Color(0xFFEEEEEE))
+                        }
                     }
-
-                    Button(
-                        onClick = {
-                            val intent = Intent(context, TalkieService::class.java).apply { action = "STOP_SERVICE" }
-                            context.startService(intent)
-                            targetPhone = null // Réinitialise pour pouvoir chercher quelqu'un d'autre
-                        },
-                        colors = ButtonDefaults.buttonColors(containerColor = Color.Red),
-                        enabled = connectionState != "Déconnecté"
-                    ) {
-                        Text("Quitter", color = Color.White)
-                    }
+                } else if (!isSearching) {
+                    Text(
+                        "Aucun contact trouvé ou synchronisation requise.",
+                        color = Color.Gray,
+                        fontSize = 14.sp
+                    )
                 }
+            } else {
+                Text(
+                    "Discussion privée avec : ${friendName ?: targetPhone}",
+                    fontSize = 18.sp
+                )
+                Spacer(modifier = Modifier.height(16.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp))
+                {
+                    Button(onClick = {
+                        if (notificationPermissionState.status.isGranted) {
+                            val intent = Intent(context, TalkieService::class.java).apply {
+                                action = "START_SERVICE"
+                                putExtra("MY_PHONE", userManager.getPhone() ?: "")
+                                putExtra("TARGET_PHONE",targetPhone )
+                            }
+                            context.startService(intent)
+                        } else {
+                            notificationPermissionState.launchPermissionRequest()
+                        }
+                    }
+                    ) {
+                        Text("Démarrer l'appel")
+                    }// Bouton de retour à la liste
+                    Button(
+                        onClick = { targetPhone = null },
+                        colors = ButtonDefaults.buttonColors(containerColor = Color.Red)
+                    ) {
+                        Text("Retour")
+                    }
 
-                Spacer(modifier = Modifier.height(30.dp))
-
-                // LE BOUTON PUSH-TO-TALK
+                }// Interface Push-to-Talk (Microphone)
+                Spacer(modifier = Modifier.height(24.dp))
                 if (microphonePermissionState.status.isGranted) {
                     Box(
                         modifier = Modifier
@@ -221,7 +301,8 @@ fun TalkieScreen(modifier: Modifier) {
                                 }
                             },
                         contentAlignment = Alignment.Center
-                    ) {
+                    )
+                    {
                         Text(
                             text = if (!isReadyToTalk) "CONNEXION..." else if (isPressed) "EN DIRECT..." else "MAINTENIR",
                             color = Color.White
@@ -235,4 +316,5 @@ fun TalkieScreen(modifier: Modifier) {
             }
         }
     }
+    Text("Version:1-2")
 }

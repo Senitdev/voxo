@@ -62,7 +62,7 @@ class AudioNetworkManager(private val context: Context) {
                 _connectionState.value = "Connexion au signalement..."
                 client.webSocket(
                     method = HttpMethod.Get,
-                    host = "192.168.80.207",
+                    host = "192.168.82.119",
                     port = 8080,
                     path = "/ws/talkie?sender=$myPhone&receiver=$targetPhone"
                 ) {
