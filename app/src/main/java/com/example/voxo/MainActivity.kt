@@ -11,6 +11,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import com.example.voxo.navigation.AppNavigation
 import com.example.voxo.screen.TalkieScreen
 import com.example.voxo.ui.theme.VoxoTheme
 
@@ -20,12 +21,15 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             VoxoTheme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    TalkieScreen(modifier = Modifier.padding(innerPadding))
-                }
-            }
+//                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
+//                    TalkieScreen(modifier = Modifier.padding(innerPadding))
+//                }
+                AppNavigation()
+
         }
     }
+    }
 }
+
 
 

@@ -24,7 +24,7 @@ data class UserResponse(val id: Long, val phone: String, val name: String)
 
 class VoxoApiClient(private  val userManagement: UserManagement) {
     // Remplace par l'URL de ton serveur (ou ton URL Ngrok/Render en production)
-    private val BASE_URL = "http://192.168.82.119:8080/api" // 10.0.2.2 correspond à localhost pour l'émulateur Android
+    private val BASE_URL = "http://192.168.81.162:8080/api" // 10.0.2.2 correspond à localhost pour l'émulateur Android
 
     private val client = HttpClient(Android) {
         install(ContentNegotiation) {

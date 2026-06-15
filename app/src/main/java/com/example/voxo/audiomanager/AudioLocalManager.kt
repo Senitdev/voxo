@@ -272,7 +272,7 @@ class AudioNetworkManager {
         scope.launch(Dispatchers.IO) {
             try {
                 _connectionState.value = "Connexion..."
-                client.webSocket(method = HttpMethod.Get, host = "192.168.82.119", port = 8080, path = "/ws") {
+                client.webSocket(method = HttpMethod.Get, host = "192.168.81.162", port = 8080, path = "/ws") {
                     webSocketSession = this
                     _connectionState.value = "Connecté"
 
